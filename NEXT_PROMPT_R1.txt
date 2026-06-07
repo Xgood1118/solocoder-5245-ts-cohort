@@ -1,0 +1,9 @@
+数据对齐（按学号 join 学生表 + 成绩表）、班级对比（单次考试单科多班箱线图 + 中位数/平均/标准差/及格率/优秀率 + 缺考率/补考标识）、班级趋势（同一班 6 次考试统计量序列）、住宿/走读/性别/生源维度切分、班级前 5 / 后 5 排名、班级对比 HTML 报告（echarts 嵌图、可打印）——这些跑通。Fastify + xlsx 数据管线没问题，TypeScript 类型也定义清楚了，跨班级重名学生靠学号区分这条 PROMPT 特别强调的也做到了（看学生列表 / 类班级趋势接口返回的学生都有 studentId）。
+
+但有两条 PROMPT 里的硬需求直接 500，curl 实测都炸：
+
+第一条，老师要看的"班级前 5 名和后 5 名的对比能单独画出来"——GET /api/trend/students?classId=...&subjectId=...&topN=5&bottomN=5 一调就 HTTP 500 + "Cannot read properties of undefined (reading 'split')"，定位 backend/dist/routes/api.js:161。日志里 TypeError 栈到 trend/students 路由的 handler，看起来是某个字段没从 query 拿到就被 .split() 了。年级主任最看重的"看几个尖子生和尾巴生是不是同步波动"这条主路径没法验。
+
+第二条，"输出报告"那个统一入口——POST /api/report/generate 任何 body 都 500 + "Cannot read properties of undefined (reading 'map')"，定位 backend/dist/routes/api.js:219。/api/report/class-comparison 单接口的 HTML 报告倒是能下（用 echarts CDN 嵌图、可打印），但统一报告入口这条没走通。
+
+修一下。
